@@ -31,6 +31,7 @@ import com.example.ternakku.data.model.Hewan
 import com.example.ternakku.data.model.HewanRequest
 import com.example.ternakku.viewmodel.HewanViewModel
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -56,9 +57,22 @@ fun FormHewanScreen(
     var harga by remember { mutableStateOf(hewan?.harga?.toString() ?: "") }
     var status by remember { mutableStateOf(hewan?.status ?: "tersedia") }
 
-    // State untuk menampilkan dan menyimpan tanggal yang dipilih pada Material 3 DatePicker
+    // State DatePicker dengan validasi agar tidak bisa memilih tanggal masa depan
     var showDatePicker by remember { mutableStateOf(false) }
-    val datePickerState = rememberDatePickerState()
+    val datePickerState = rememberDatePickerState(
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                // Hanya izinkan tanggal hari ini ke belakang
+                return utcTimeMillis <= System.currentTimeMillis()
+            }
+
+            override fun isSelectableYear(year: Int): Boolean {
+                // Hanya izinkan tahun sekarang ke belakang
+                val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+                return year <= currentYear
+            }
+        }
+    )
 
     // Warna tema utama (merah bata) dan bayangan teks agar kontras dengan background
     val barnRed = Color(0xFFB71C1C)
@@ -209,10 +223,12 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Input Jenis Hewan
+                    // Input Jenis Hewan (validasi: hanya menerima huruf dan spasi, tanpa angka)
                     OutlinedTextField(
                         value = jenis,
-                        onValueChange = { jenis = it },
+                        onValueChange = { input ->
+                            jenis = input.filter { it.isLetter() || it.isWhitespace() }
+                        },
                         label = {
                             Text(
                                 text = stringResource(id = R.string.label_jenis_hewan),
@@ -339,7 +355,7 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Tombol Simpan / Perbarui Data (aktif jika tidak loading dan semua field terisi)
+                    // Tombol Simpan / Perbarui Data (aktif jika tidak loading, semua field terisi, & harga > 0)
                     Button(
                         onClick = {
                             val hargaInt = harga.toIntOrNull() ?: 0
@@ -361,7 +377,8 @@ fun FormHewanScreen(
                                 nama.isNotBlank() &&
                                 jenis.isNotBlank() &&
                                 tanggalLahir.isNotBlank() &&
-                                harga.isNotBlank(),
+                                harga.isNotBlank() &&
+                                (harga.toIntOrNull() ?: 0) > 0,
                         shape = RoundedCornerShape(50.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = barnRed,

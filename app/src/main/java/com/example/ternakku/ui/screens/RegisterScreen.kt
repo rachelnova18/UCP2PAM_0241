@@ -1,10 +1,12 @@
 package com.example.ternakku.ui.screens
 
+import android.util.Patterns
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +20,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +42,12 @@ fun RegisterScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
+    // Validasi format email dan panjang minimal password (6 karakter)
+    val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    val showEmailError = email.isNotEmpty() && !isEmailValid
+    val isPasswordValid = password.length >= 6
+    val showPasswordError = password.isNotEmpty() && !isPasswordValid
+
     // Warna tema utama, overlay gelap, dan bayangan teks
     val barnRed = Color(0xFFB71C1C)
     val darkOverlay = Color(0x66000000)
@@ -54,9 +63,11 @@ fun RegisterScreen(
         unfocusedTextColor = Color.White,
         focusedBorderColor = Color.White,
         unfocusedBorderColor = Color.White.copy(alpha = 0.7f),
+        errorBorderColor = Color(0xFFFF8A80),
         cursorColor = Color.White,
         focusedContainerColor = Color.Black.copy(alpha = 0.30f),
-        unfocusedContainerColor = Color.Black.copy(alpha = 0.25f)
+        unfocusedContainerColor = Color.Black.copy(alpha = 0.25f),
+        errorContainerColor = Color.Black.copy(alpha = 0.30f)
     )
 
     // Otomatis kembali ke layar Login jika registrasi berhasil, lalu reset state ViewModel
@@ -146,7 +157,7 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Input Email
+                // Input Email dengan validasi format dan keyboard khusus email
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
@@ -157,6 +168,17 @@ fun RegisterScreen(
                             color = Color.White
                         )
                     },
+                    isError = showEmailError,
+                    supportingText = if (showEmailError) {
+                        {
+                            Text(
+                                text = stringResource(id = R.string.error_email_tidak_valid),
+                                color = Color(0xFFFFCDD2),
+                                style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow)
+                            )
+                        }
+                    } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     colors = glassTextFieldColors,
@@ -165,7 +187,7 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Input Password (disembunyikan dengan PasswordVisualTransformation)
+                // Input Password dengan validasi minimal 6 karakter
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
@@ -176,7 +198,18 @@ fun RegisterScreen(
                             color = Color.White
                         )
                     },
+                    isError = showPasswordError,
+                    supportingText = if (showPasswordError) {
+                        {
+                            Text(
+                                text = stringResource(id = R.string.error_password_minimal),
+                                color = Color(0xFFFFCDD2),
+                                style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow)
+                            )
+                        }
+                    } else null,
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     colors = glassTextFieldColors,
@@ -196,13 +229,13 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
-                // Tombol Daftar (aktif jika tidak loading dan semua field sudah terisi)
+                // Tombol Daftar (aktif jika tidak loading, username terisi, email valid, & password >= 6 karakter)
                 Button(
                     onClick = { viewModel.register(username.trim(), email.trim(), password) },
                     enabled = !state.isLoading &&
                             username.isNotBlank() &&
-                            email.isNotBlank() &&
-                            password.isNotBlank(),
+                            isEmailValid &&
+                            isPasswordValid,
                     shape = RoundedCornerShape(50.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = barnRed,

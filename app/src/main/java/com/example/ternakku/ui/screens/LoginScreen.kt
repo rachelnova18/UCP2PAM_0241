@@ -1,10 +1,12 @@
 package com.example.ternakku.ui.screens
 
+import android.util.Patterns
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +20,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +41,10 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
+    // Validasi format email (aktif dicek saat pengguna mulai mengetik)
+    val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    val showEmailError = email.isNotEmpty() && !isEmailValid
+
     // Warna tema utama, overlay gelap, dan bayangan teks
     val barnRed = Color(0xFFB71C1C)
     val darkOverlay = Color(0x66000000)
@@ -53,9 +60,11 @@ fun LoginScreen(
         unfocusedTextColor = Color.White,
         focusedBorderColor = Color.White,
         unfocusedBorderColor = Color.White.copy(alpha = 0.7f),
+        errorBorderColor = Color(0xFFFF8A80),
         cursorColor = Color.White,
         focusedContainerColor = Color.Black.copy(alpha = 0.30f),
-        unfocusedContainerColor = Color.Black.copy(alpha = 0.25f)
+        unfocusedContainerColor = Color.Black.copy(alpha = 0.25f),
+        errorContainerColor = Color.Black.copy(alpha = 0.30f)
     )
 
     // Otomatis pindah ke layar Home jika login berhasil, lalu reset state ViewModel
@@ -126,7 +135,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(28.dp))
 
-                // Input Email
+                // Input Email dengan validasi format dan keyboard khusus email
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
@@ -137,6 +146,17 @@ fun LoginScreen(
                             color = Color.White
                         )
                     },
+                    isError = showEmailError,
+                    supportingText = if (showEmailError) {
+                        {
+                            Text(
+                                text = stringResource(id = R.string.error_email_tidak_valid),
+                                color = Color(0xFFFFCDD2),
+                                style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow)
+                            )
+                        }
+                    } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     colors = glassTextFieldColors,
@@ -157,6 +177,7 @@ fun LoginScreen(
                         )
                     },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     colors = glassTextFieldColors,
@@ -176,10 +197,10 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
-                // Tombol Login (aktif jika tidak loading serta email & password terisi)
+                // Tombol Login (aktif jika tidak loading, email valid, & password terisi)
                 Button(
-                    onClick = { viewModel.login(email, password) },
-                    enabled = !state.isLoading && email.isNotBlank() && password.isNotBlank(),
+                    onClick = { viewModel.login(email.trim(), password) },
+                    enabled = !state.isLoading && isEmailValid && password.isNotBlank(),
                     shape = RoundedCornerShape(50.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = barnRed,

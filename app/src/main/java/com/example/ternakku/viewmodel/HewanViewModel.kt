@@ -7,8 +7,10 @@ import com.example.ternakku.data.model.HewanRequest
 import com.example.ternakku.data.repository.TernakRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+// State UI untuk mengelola daftar hewan, pencarian, loading, dan pesan status/error
 data class HewanUiState(
     val isLoading: Boolean = false,
     val allHewan: List<Hewan> = emptyList(),
@@ -18,10 +20,14 @@ data class HewanUiState(
     val actionMessage: String? = null
 )
 
+// ViewModel untuk mengelola operasi CRUD dan pencarian data hewan ternak
 class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
-    private val _uiState = MutableStateFlow(HewanUiState())
-    val uiState: StateFlow<HewanUiState> = _uiState
 
+    // StateFlow internal yang bisa diubah, dan versi read-only untuk diamati oleh UI
+    private val _uiState = MutableStateFlow(HewanUiState())
+    val uiState: StateFlow<HewanUiState> = _uiState.asStateFlow()
+
+    // Mengambil seluruh data hewan dari backend dan menerapkan filter pencarian aktif
     fun loadHewan() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
@@ -37,13 +43,14 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
                 onFailure = { err ->
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = err.message
+                        errorMessage = err.message ?: "Gagal memuat data hewan"
                     )
                 }
             )
         }
     }
 
+    // Memperbarui kata kunci pencarian dan memfilter daftar hewan secara real-time
     fun onSearchQueryChange(query: String) {
         _uiState.value = _uiState.value.copy(
             searchQuery = query,
@@ -51,6 +58,7 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
         )
     }
 
+    // Menyaring daftar hewan berdasarkan kecocokan nama, jenis, atau status (case-insensitive)
     private fun filterList(list: List<Hewan>, query: String): List<Hewan> {
         if (query.isBlank()) return list
         return list.filter {
@@ -60,6 +68,7 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
         }
     }
 
+    // Menambahkan data hewan baru ke backend, lalu memuat ulang daftar dan kembali ke Home
     fun createHewan(request: HewanRequest, onSuccess: () -> Unit) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
@@ -70,12 +79,16 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
                     onSuccess()
                 },
                 onFailure = { err ->
-                    _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = err.message)
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = err.message ?: "Gagal menambahkan data hewan"
+                    )
                 }
             )
         }
     }
 
+    // Memperbarui data hewan berdasarkan ID di backend, lalu memuat ulang daftar dan kembali ke Home
     fun updateHewan(id: Int, request: HewanRequest, onSuccess: () -> Unit) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
@@ -86,12 +99,16 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
                     onSuccess()
                 },
                 onFailure = { err ->
-                    _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = err.message)
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = err.message ?: "Gagal memperbarui data hewan"
+                    )
                 }
             )
         }
     }
 
+    // Menghapus data hewan berdasarkan ID di backend, lalu memuat ulang daftar
     fun deleteHewan(id: Int) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
@@ -101,7 +118,10 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
                     loadHewan()
                 },
                 onFailure = { err ->
-                    _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = err.message)
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = err.message ?: "Gagal menghapus data hewan"
+                    )
                 }
             )
         }
