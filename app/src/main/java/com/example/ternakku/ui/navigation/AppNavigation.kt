@@ -9,7 +9,8 @@ import com.example.ternakku.data.repository.TernakRepository
 import com.example.ternakku.ui.screens.*
 import com.example.ternakku.viewmodel.AuthViewModel
 import com.example.ternakku.viewmodel.HewanViewModel
-
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 @Composable
 fun AppNavigation(repository: TernakRepository) {
     val navController = rememberNavController()
@@ -42,11 +43,11 @@ fun AppNavigation(repository: TernakRepository) {
             HomeScreen(
                 username = repository.getUsername(),
                 viewModel = hewanViewModel,
-                onAddClick = {
+                onNavigateToAdd = {
                     selectedHewan = null
                     navController.navigate("form")
                 },
-                onEditClick = { hewan ->
+                onNavigateToEdit = { hewan ->
                     selectedHewan = hewan
                     navController.navigate("form")
                 },
@@ -60,9 +61,9 @@ fun AppNavigation(repository: TernakRepository) {
         }
         composable("form") {
             FormHewanScreen(
-                existingHewan = selectedHewan,
+                hewan = selectedHewan,
                 viewModel = hewanViewModel,
-                onBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() }
             )
         }
     }
