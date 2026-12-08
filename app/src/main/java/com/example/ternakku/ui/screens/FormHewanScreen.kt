@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+// Layar form untuk menambah data ternak baru atau mengedit data yang sudah ada
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormHewanScreen(
@@ -41,19 +43,24 @@ fun FormHewanScreen(
     hewan: Hewan?,
     onNavigateBack: () -> Unit
 ) {
+    // Mengamati state UI (loading & error) dari HewanViewModel
     val state by viewModel.uiState.collectAsState()
+
+    // Menentukan mode layar: true = mode Edit, false = mode Tambah
     val isEdit = hewan != null
 
+    // State input form (otomatis terisi data lama jika dalam mode Edit)
     var nama by remember { mutableStateOf(hewan?.nama ?: "") }
     var jenis by remember { mutableStateOf(hewan?.jenis ?: "") }
     var tanggalLahir by remember { mutableStateOf(hewan?.tanggalLahir ?: "") }
     var harga by remember { mutableStateOf(hewan?.harga?.toString() ?: "") }
     var status by remember { mutableStateOf(hewan?.status ?: "tersedia") }
 
-    // State untuk DatePicker
+    // State untuk menampilkan dan menyimpan tanggal yang dipilih pada Material 3 DatePicker
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
 
+    // Warna tema utama (merah bata) dan bayangan teks agar kontras dengan background
     val barnRed = Color(0xFFB71C1C)
     val textShadow = Shadow(
         color = Color.Black.copy(alpha = 0.75f),
@@ -61,6 +68,7 @@ fun FormHewanScreen(
         blurRadius = 4f
     )
 
+    // Gaya warna transparan (glassmorphism) untuk semua OutlinedTextField
     val glassTextFieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = Color.White,
         unfocusedTextColor = Color.White,
@@ -71,13 +79,14 @@ fun FormHewanScreen(
         unfocusedContainerColor = Color.Black.copy(alpha = 0.25f)
     )
 
-    // Dialog Pemilih Tanggal
+    // Dialog kalender untuk memilih tanggal lahir & memformatnya ke format backend (YYYY-MM-DD)
     if (showDatePicker) {
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
                     onClick = {
+                        // Konversi milidetik tanggal terpilih ke string "yyyy-MM-dd" (zona UTC)
                         datePickerState.selectedDateMillis?.let { millis ->
                             val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply {
                                 timeZone = TimeZone.getTimeZone("UTC")
@@ -87,12 +96,16 @@ fun FormHewanScreen(
                         showDatePicker = false
                     }
                 ) {
-                    Text("Pilih", color = barnRed, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = stringResource(id = R.string.btn_pilih),
+                        color = barnRed,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Batal")
+                    Text(text = stringResource(id = R.string.btn_batal))
                 }
             }
         ) {
@@ -101,13 +114,15 @@ fun FormHewanScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // Gambar latar belakang layar Form
         Image(
             painter = painterResource(id = R.drawable.bg_form),
-            contentDescription = "Background Form Ternak",
+            contentDescription = stringResource(id = R.string.desc_bg_form),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
 
+        // Overlay gradasi gelap agar teks putih tetap terbaca jelas
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -124,6 +139,7 @@ fun FormHewanScreen(
 
         Scaffold(
             containerColor = Color.Transparent,
+            // Header atas: tombol kembali dan judul dinamis (Edit / Tambah Data Ternak)
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -134,14 +150,16 @@ fun FormHewanScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Kembali",
+                                contentDescription = stringResource(id = R.string.desc_kembali),
                                 tint = Color.White
                             )
                         }
                     },
                     title = {
                         Text(
-                            text = if (isEdit) "Edit Data Ternak" else "Tambah Data Ternak",
+                            text = stringResource(
+                                id = if (isEdit) R.string.title_edit_ternak else R.string.title_tambah_ternak
+                            ),
                             style = MaterialTheme.typography.titleLarge.copy(shadow = textShadow),
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White
@@ -150,6 +168,7 @@ fun FormHewanScreen(
                 )
             }
         ) { paddingValues ->
+            // Kontainer form yang dapat di-scroll secara vertikal
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -158,6 +177,7 @@ fun FormHewanScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center
             ) {
+                // Kartu form bergaya transparan (glassmorphism)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -170,12 +190,13 @@ fun FormHewanScreen(
                         )
                         .padding(22.dp)
                 ) {
+                    // Input Nama Hewan
                     OutlinedTextField(
                         value = nama,
                         onValueChange = { nama = it },
                         label = {
                             Text(
-                                text = "Nama Hewan",
+                                text = stringResource(id = R.string.label_nama_hewan),
                                 style = LocalTextStyle.current.copy(shadow = textShadow),
                                 color = Color.White
                             )
@@ -188,12 +209,13 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    // Input Jenis Hewan
                     OutlinedTextField(
                         value = jenis,
                         onValueChange = { jenis = it },
                         label = {
                             Text(
-                                text = "Jenis (misal: Sapi, Domba, Kambing)",
+                                text = stringResource(id = R.string.label_jenis_hewan),
                                 style = LocalTextStyle.current.copy(shadow = textShadow),
                                 color = Color.White
                             )
@@ -206,21 +228,21 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Input Tanggal Lahir dengan DatePicker
+                    // Input Tanggal Lahir (readOnly, diisi melalui ikon kalender DatePicker)
                     OutlinedTextField(
                         value = tanggalLahir,
                         onValueChange = {},
                         readOnly = true,
                         label = {
                             Text(
-                                text = "Tanggal Lahir",
+                                text = stringResource(id = R.string.label_tanggal_lahir),
                                 style = LocalTextStyle.current.copy(shadow = textShadow),
                                 color = Color.White
                             )
                         },
                         placeholder = {
                             Text(
-                                text = "Pilih tanggal lahir",
+                                text = stringResource(id = R.string.placeholder_tanggal_lahir),
                                 color = Color.White.copy(alpha = 0.65f)
                             )
                         },
@@ -228,7 +250,7 @@ fun FormHewanScreen(
                             IconButton(onClick = { showDatePicker = true }) {
                                 Icon(
                                     imageVector = Icons.Default.DateRange,
-                                    contentDescription = "Pilih Tanggal",
+                                    contentDescription = stringResource(id = R.string.desc_pilih_tanggal),
                                     tint = Color.White
                                 )
                             }
@@ -241,12 +263,13 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    // Input Harga (keyboard angka & filter hanya menerima digit)
                     OutlinedTextField(
                         value = harga,
                         onValueChange = { input -> harga = input.filter { it.isDigit() } },
                         label = {
                             Text(
-                                text = "Harga (Rp)",
+                                text = stringResource(id = R.string.label_harga),
                                 style = LocalTextStyle.current.copy(shadow = textShadow),
                                 color = Color.White
                             )
@@ -260,8 +283,9 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    // Label pilihan Status Ketersediaan
                     Text(
-                        text = "Status Ketersediaan",
+                        text = stringResource(id = R.string.label_status_ketersediaan),
                         style = MaterialTheme.typography.labelLarge.copy(shadow = textShadow),
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold
@@ -269,6 +293,7 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
+                    // Chip pilihan status: "tersedia" (hijau) atau "terjual" (merah)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -301,6 +326,7 @@ fun FormHewanScreen(
                         }
                     }
 
+                    // Menampilkan pesan error dari backend jika proses simpan/edit gagal
                     if (state.errorMessage != null) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
@@ -313,6 +339,7 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
+                    // Tombol Simpan / Perbarui Data (aktif jika tidak loading dan semua field terisi)
                     Button(
                         onClick = {
                             val hargaInt = harga.toIntOrNull() ?: 0
@@ -323,6 +350,7 @@ fun FormHewanScreen(
                                 harga = hargaInt,
                                 status = status
                             )
+                            // Panggil updateHewan jika mode Edit, atau createHewan jika mode Tambah
                             if (isEdit) {
                                 viewModel.updateHewan(hewan!!.id, request, onSuccess = onNavigateBack)
                             } else {
@@ -353,7 +381,9 @@ fun FormHewanScreen(
                             )
                         } else {
                             Text(
-                                text = if (isEdit) "Perbarui Data" else "Simpan Data",
+                                text = stringResource(
+                                    id = if (isEdit) R.string.btn_perbarui_data else R.string.btn_simpan_data
+                                ),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 style = LocalTextStyle.current.copy(shadow = textShadow)

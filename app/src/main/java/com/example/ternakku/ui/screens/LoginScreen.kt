@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -23,16 +24,21 @@ import androidx.compose.ui.unit.sp
 import com.example.ternakku.R
 import com.example.ternakku.viewmodel.AuthViewModel
 
+// Layar autentikasi untuk masuk (Login) ke aplikasi TernakKU
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel,
     onLoginSuccess: () -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
+    // Mengamati state UI (loading, error, sukses) dari AuthViewModel
     val state by viewModel.uiState.collectAsState()
+
+    // State input form email dan password
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
+    // Warna tema utama, overlay gelap, dan bayangan teks
     val barnRed = Color(0xFFB71C1C)
     val darkOverlay = Color(0x66000000)
     val textShadow = Shadow(
@@ -41,6 +47,7 @@ fun LoginScreen(
         blurRadius = 4f
     )
 
+    // Gaya warna transparan (glassmorphism) untuk OutlinedTextField
     val glassTextFieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = Color.White,
         unfocusedTextColor = Color.White,
@@ -51,6 +58,7 @@ fun LoginScreen(
         unfocusedContainerColor = Color.Black.copy(alpha = 0.25f)
     )
 
+    // Otomatis pindah ke layar Home jika login berhasil, lalu reset state ViewModel
     LaunchedEffect(state.isSuccess) {
         if (state.isSuccess) {
             viewModel.resetState()
@@ -59,13 +67,15 @@ fun LoginScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // Gambar latar belakang layar Login
         Image(
             painter = painterResource(id = R.drawable.bg_ternak),
-            contentDescription = "Background Peternakan",
+            contentDescription = stringResource(id = R.string.desc_bg_peternakan),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
 
+        // Overlay gradasi gelap agar teks putih tetap terbaca jelas
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -87,6 +97,7 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Kartu form login bergaya transparan (glassmorphism)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -100,26 +111,28 @@ fun LoginScreen(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Judul dan subjudul aplikasi
                 Text(
-                    text = "TernakKU",
+                    text = stringResource(id = R.string.app_name),
                     style = MaterialTheme.typography.headlineLarge.copy(shadow = textShadow),
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White
                 )
                 Text(
-                    text = "Sistem Manajemen Peternakan",
+                    text = stringResource(id = R.string.subtitle_app),
                     style = MaterialTheme.typography.bodyMedium.copy(shadow = textShadow),
                     color = Color.White.copy(alpha = 0.92f)
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
 
+                // Input Email
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
                     label = {
                         Text(
-                            text = "Email",
+                            text = stringResource(id = R.string.label_email),
                             style = LocalTextStyle.current.copy(shadow = textShadow),
                             color = Color.White
                         )
@@ -132,12 +145,13 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                // Input Password (disembunyikan dengan PasswordVisualTransformation)
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
                     label = {
                         Text(
-                            text = "Password",
+                            text = stringResource(id = R.string.label_password),
                             style = LocalTextStyle.current.copy(shadow = textShadow),
                             color = Color.White
                         )
@@ -149,6 +163,7 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                // Menampilkan pesan error dari backend jika login gagal
                 if (state.errorMessage != null) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
@@ -161,6 +176,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
+                // Tombol Login (aktif jika tidak loading serta email & password terisi)
                 Button(
                     onClick = { viewModel.login(email, password) },
                     enabled = !state.isLoading && email.isNotBlank() && password.isNotBlank(),
@@ -183,7 +199,7 @@ fun LoginScreen(
                         )
                     } else {
                         Text(
-                            text = "Login",
+                            text = stringResource(id = R.string.btn_login),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             style = LocalTextStyle.current.copy(shadow = textShadow)
@@ -193,9 +209,10 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // Tombol navigasi ke halaman Register
                 TextButton(onClick = onNavigateToRegister) {
                     Text(
-                        text = "Belum punya akun? Daftar di sini",
+                        text = stringResource(id = R.string.link_belum_punya_akun),
                         style = LocalTextStyle.current.copy(shadow = textShadow),
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold

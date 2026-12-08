@@ -25,12 +25,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ternakku.R
 import com.example.ternakku.data.model.Hewan
 import com.example.ternakku.viewmodel.HewanViewModel
 
+// Layar utama untuk menampilkan daftar katalog hewan ternak, pencarian, dan aksi CRUD
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -40,9 +42,13 @@ fun HomeScreen(
     onNavigateToEdit: (Hewan) -> Unit,
     onLogout: () -> Unit
 ) {
+    // Mengamati state UI (daftar hewan, query pencarian, loading) dari HewanViewModel
     val state by viewModel.uiState.collectAsState()
+
+    // Menyimpan sementara data hewan yang akan dihapus untuk memicu dialog konfirmasi
     var hewanToDelete by remember { mutableStateOf<Hewan?>(null) }
 
+    // Warna tema utama (merah bata) dan bayangan teks agar kontras dengan background
     val barnRed = Color(0xFFB71C1C)
     val textShadow = Shadow(
         color = Color.Black.copy(alpha = 0.75f),
@@ -50,18 +56,21 @@ fun HomeScreen(
         blurRadius = 4f
     )
 
+    // Otomatis memuat data hewan terbaru dari backend saat layar Home pertama kali dibuka
     LaunchedEffect(Unit) {
         viewModel.loadHewan()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // Gambar latar belakang layar Home
         Image(
             painter = painterResource(id = R.drawable.bg_home),
-            contentDescription = "Background Katalog Ternak",
+            contentDescription = stringResource(id = R.string.desc_bg_home),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
 
+        // Overlay gradasi gelap agar teks putih tetap terbaca jelas
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -78,6 +87,7 @@ fun HomeScreen(
 
         Scaffold(
             containerColor = Color.Transparent,
+            // Header atas: judul aplikasi, sapaan username, dan tombol Logout
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -87,29 +97,31 @@ fun HomeScreen(
                     title = {
                         Column {
                             Text(
-                                text = "Katalog TernakKU",
+                                text = stringResource(id = R.string.title_katalog_ternakku),
                                 style = MaterialTheme.typography.titleLarge.copy(shadow = textShadow),
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
                             )
                             Text(
-                                text = "Halo, $username",
+                                text = stringResource(id = R.string.greeting_halo, username),
                                 style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow),
                                 color = Color.White.copy(alpha = 0.9f)
                             )
                         }
                     },
                     actions = {
+                        // Tombol keluar akun (Logout)
                         IconButton(onClick = onLogout) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                contentDescription = "Logout",
+                                contentDescription = stringResource(id = R.string.desc_logout),
                                 tint = Color.White
                             )
                         }
                     }
                 )
             },
+            // Tombol melayang (+) di kanan bawah untuk membuka form Tambah Hewan
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = onNavigateToAdd,
@@ -117,7 +129,10 @@ fun HomeScreen(
                     contentColor = Color.White,
                     shape = CircleShape
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Tambah Hewan")
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(id = R.string.desc_tambah_hewan)
+                    )
                 }
             }
         ) { paddingValues ->
@@ -129,12 +144,13 @@ fun HomeScreen(
             ) {
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // Kolom pencarian real-time berdasarkan nama, jenis, atau status hewan
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = { viewModel.onSearchQueryChange(it) },
                     placeholder = {
                         Text(
-                            text = "Cari nama, jenis, atau status...",
+                            text = stringResource(id = R.string.placeholder_cari_hewan),
                             style = LocalTextStyle.current.copy(shadow = textShadow),
                             color = Color.White.copy(alpha = 0.8f)
                         )
@@ -142,7 +158,7 @@ fun HomeScreen(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
-                            contentDescription = "Cari",
+                            contentDescription = stringResource(id = R.string.desc_cari),
                             tint = Color.White
                         )
                     },
@@ -162,6 +178,7 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                // Kondisi konten utama: Loading, Data Kosong, atau Daftar Kartu Hewan
                 if (state.isLoading) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = Color.White)
@@ -169,13 +186,14 @@ fun HomeScreen(
                 } else if (state.filteredHewan.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "Belum ada data hewan ternak.",
+                            text = stringResource(id = R.string.msg_data_kosong),
                             style = MaterialTheme.typography.bodyLarge.copy(shadow = textShadow),
                             color = Color.White,
                             fontWeight = FontWeight.Medium
                         )
                     }
                 } else {
+                    // Daftar hewan yang dapat di-scroll (LazyColumn)
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(bottom = 84.dp)
@@ -194,11 +212,19 @@ fun HomeScreen(
             }
         }
 
+        // Dialog konfirmasi sebelum menghapus data hewan dari backend
         if (hewanToDelete != null) {
             AlertDialog(
                 onDismissRequest = { hewanToDelete = null },
-                title = { Text("Hapus Data Ternak") },
-                text = { Text("Yakin ingin menghapus '${hewanToDelete?.nama}' dari katalog?") },
+                title = { Text(text = stringResource(id = R.string.dialog_title_hapus)) },
+                text = {
+                    Text(
+                        text = stringResource(
+                            id = R.string.dialog_msg_hapus,
+                            hewanToDelete?.nama ?: ""
+                        )
+                    )
+                },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -207,12 +233,15 @@ fun HomeScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = barnRed)
                     ) {
-                        Text("Hapus", color = Color.White)
+                        Text(
+                            text = stringResource(id = R.string.btn_hapus),
+                            color = Color.White
+                        )
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { hewanToDelete = null }) {
-                        Text("Batal")
+                        Text(text = stringResource(id = R.string.btn_batal))
                     }
                 }
             )
@@ -220,6 +249,7 @@ fun HomeScreen(
     }
 }
 
+// Komponen kartu untuk menampilkan detail 1 data hewan bergaya glassmorphism
 @Composable
 private fun HewanGlassCard(
     hewan: Hewan,
@@ -228,6 +258,7 @@ private fun HewanGlassCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    // Mengecek status hewan untuk menentukan warna badge (hijau = tersedia, merah = terjual)
     val isTersedia = hewan.status.equals("tersedia", ignoreCase = true)
 
     Row(
@@ -244,6 +275,7 @@ private fun HewanGlassCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        // Informasi detail hewan (nama, jenis, harga, tanggal lahir, status)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = hewan.nama,
@@ -253,22 +285,23 @@ private fun HewanGlassCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Jenis: ${hewan.jenis}",
+                text = stringResource(id = R.string.format_jenis, hewan.jenis),
                 style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow),
                 color = Color.White.copy(alpha = 0.95f)
             )
             Text(
-                text = "Harga: Rp ${hewan.harga}",
+                text = stringResource(id = R.string.format_harga, hewan.harga),
                 style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow),
                 color = Color.White.copy(alpha = 0.95f)
             )
             Text(
-                text = "Lahir: ${hewan.tanggalLahir}",
+                text = stringResource(id = R.string.format_lahir, hewan.tanggalLahir ?: "-"),
                 style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow),
                 color = Color.White.copy(alpha = 0.9f)
             )
             Spacer(modifier = Modifier.height(8.dp))
 
+            // Badge status ketersediaan
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -287,11 +320,12 @@ private fun HewanGlassCard(
             }
         }
 
+        // Tombol aksi Edit dan Hapus
         Row {
             IconButton(onClick = onEdit) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Edit",
+                    contentDescription = stringResource(id = R.string.desc_edit),
                     tint = Color.White
                 )
             }
@@ -299,7 +333,7 @@ private fun HewanGlassCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Hapus",
+                    contentDescription = stringResource(id = R.string.btn_hapus),
                     tint = Color(0xFFFF8A80)
                 )
             }

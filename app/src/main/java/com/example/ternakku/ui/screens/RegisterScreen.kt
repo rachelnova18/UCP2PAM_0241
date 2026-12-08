@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -23,17 +24,22 @@ import androidx.compose.ui.unit.sp
 import com.example.ternakku.R
 import com.example.ternakku.viewmodel.AuthViewModel
 
+// Layar pendaftaran akun baru (Register) pada aplikasi TernakKU
 @Composable
 fun RegisterScreen(
     viewModel: AuthViewModel,
     onRegisterSuccess: () -> Unit,
     onBackToLogin: () -> Unit
 ) {
+    // Mengamati state UI (loading, error, sukses) dari AuthViewModel
     val state by viewModel.uiState.collectAsState()
+
+    // State input form pendaftaran
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
+    // Warna tema utama, overlay gelap, dan bayangan teks
     val barnRed = Color(0xFFB71C1C)
     val darkOverlay = Color(0x66000000)
     val textShadow = Shadow(
@@ -42,6 +48,7 @@ fun RegisterScreen(
         blurRadius = 4f
     )
 
+    // Gaya warna transparan (glassmorphism) untuk OutlinedTextField
     val glassTextFieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = Color.White,
         unfocusedTextColor = Color.White,
@@ -52,6 +59,7 @@ fun RegisterScreen(
         unfocusedContainerColor = Color.Black.copy(alpha = 0.25f)
     )
 
+    // Otomatis kembali ke layar Login jika registrasi berhasil, lalu reset state ViewModel
     LaunchedEffect(state.isSuccess) {
         if (state.isSuccess) {
             viewModel.resetState()
@@ -60,13 +68,15 @@ fun RegisterScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // Gambar latar belakang layar Register
         Image(
             painter = painterResource(id = R.drawable.bg_ternak),
-            contentDescription = "Background Daftar Akun",
+            contentDescription = stringResource(id = R.string.desc_bg_register),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
 
+        // Overlay gradasi gelap agar teks putih tetap terbaca jelas
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -88,6 +98,7 @@ fun RegisterScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Kartu form registrasi bergaya transparan (glassmorphism)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -101,26 +112,28 @@ fun RegisterScreen(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Judul dan subjudul halaman pendaftaran
                 Text(
-                    text = "Daftar Akun Baru",
+                    text = stringResource(id = R.string.title_daftar_akun),
                     style = MaterialTheme.typography.headlineMedium.copy(shadow = textShadow),
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White
                 )
                 Text(
-                    text = "Mulai kelola peternakan dengan TernakKU",
+                    text = stringResource(id = R.string.subtitle_register),
                     style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow),
                     color = Color.White.copy(alpha = 0.92f)
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                // Input Username
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
                     label = {
                         Text(
-                            text = "Username",
+                            text = stringResource(id = R.string.label_username),
                             style = LocalTextStyle.current.copy(shadow = textShadow),
                             color = Color.White
                         )
@@ -133,12 +146,13 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                // Input Email
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
                     label = {
                         Text(
-                            text = "Email",
+                            text = stringResource(id = R.string.label_email),
                             style = LocalTextStyle.current.copy(shadow = textShadow),
                             color = Color.White
                         )
@@ -151,12 +165,13 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                // Input Password (disembunyikan dengan PasswordVisualTransformation)
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
                     label = {
                         Text(
-                            text = "Password",
+                            text = stringResource(id = R.string.label_password),
                             style = LocalTextStyle.current.copy(shadow = textShadow),
                             color = Color.White
                         )
@@ -168,6 +183,7 @@ fun RegisterScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                // Menampilkan pesan error dari backend jika registrasi gagal
                 if (state.errorMessage != null) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
@@ -180,6 +196,7 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
+                // Tombol Daftar (aktif jika tidak loading dan semua field sudah terisi)
                 Button(
                     onClick = { viewModel.register(username.trim(), email.trim(), password) },
                     enabled = !state.isLoading &&
@@ -205,7 +222,7 @@ fun RegisterScreen(
                         )
                     } else {
                         Text(
-                            text = "Daftar",
+                            text = stringResource(id = R.string.btn_daftar),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             style = LocalTextStyle.current.copy(shadow = textShadow)
@@ -215,9 +232,10 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // Tombol navigasi kembali ke halaman Login
                 TextButton(onClick = onBackToLogin) {
                     Text(
-                        text = "Sudah punya akun? Login",
+                        text = stringResource(id = R.string.link_sudah_punya_akun),
                         style = LocalTextStyle.current.copy(shadow = textShadow),
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold
