@@ -1,14 +1,30 @@
 package com.example.ternakku.ui.screens
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ternakku.R
 import com.example.ternakku.data.model.Hewan
 import com.example.ternakku.data.model.HewanRequest
 import com.example.ternakku.viewmodel.HewanViewModel
@@ -16,108 +32,286 @@ import com.example.ternakku.viewmodel.HewanViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormHewanScreen(
-    existingHewan: Hewan?,
     viewModel: HewanViewModel,
-    onBack: () -> Unit
+    hewan: Hewan?,
+    onNavigateBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
-    val isEdit = existingHewan != null
+    val isEdit = hewan != null
 
-    var nama by remember { mutableStateOf(existingHewan?.nama ?: "") }
-    var jenis by remember { mutableStateOf(existingHewan?.jenis ?: "") }
-    var tanggalLahir by remember { mutableStateOf(existingHewan?.tanggalLahir ?: "") }
-    var harga by remember { mutableStateOf(existingHewan?.harga?.toString() ?: "") }
-    var status by remember { mutableStateOf(existingHewan?.status ?: "tersedia") }
-    var localError by remember { mutableStateOf<String?>(null) }
+    var nama by remember { mutableStateOf(hewan?.nama ?: "") }
+    var jenis by remember { mutableStateOf(hewan?.jenis ?: "") }
+    var tanggalLahir by remember { mutableStateOf(hewan?.tanggalLahir ?: "") }
+    var harga by remember { mutableStateOf(hewan?.harga?.toString() ?: "") }
+    var status by remember { mutableStateOf(hewan?.status ?: "tersedia") }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (isEdit) "Edit Hewan Ternak" else "Tambah Hewan Ternak") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
+    val barnRed = Color(0xFFB71C1C)
+    val textShadow = Shadow(
+        color = Color.Black.copy(alpha = 0.75f),
+        offset = Offset(2f, 2f),
+        blurRadius = 4f
+    )
+
+    val glassTextFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        focusedBorderColor = Color.White,
+        unfocusedBorderColor = Color.White.copy(alpha = 0.7f),
+        cursorColor = Color.White,
+        focusedContainerColor = Color.Black.copy(alpha = 0.30f),
+        unfocusedContainerColor = Color.Black.copy(alpha = 0.25f)
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = R.drawable.bg_form),
+            contentDescription = "Background Form Ternak",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedTextField(
-                value = nama,
-                onValueChange = { nama = it },
-                label = { Text("Nama Hewan *") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = jenis,
-                onValueChange = { jenis = it },
-                label = { Text("Jenis (misal: Sapi, Kambing) *") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = tanggalLahir,
-                onValueChange = { tanggalLahir = it },
-                label = { Text("Tanggal Lahir (YYYY-MM-DD, opsional)") },
-                placeholder = { Text("2025-05-20") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = harga,
-                onValueChange = { harga = it },
-                label = { Text("Harga (Rp) *") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text("Status Ketersediaan:", style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf("tersedia", "terjual").forEach { option ->
-                    FilterChip(
-                        selected = status == option,
-                        onClick = { status = option },
-                        label = { Text(option.uppercase()) }
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0x66000000),
+                            Color(0x55000000),
+                            Color(0x88000000)
+                        )
                     )
-                }
-            }
+                )
+        )
 
-            (localError ?: state.errorMessage)?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                onClick = {
-                    val hargaInt = harga.toIntOrNull()
-                    if (nama.isBlank() || jenis.isBlank() || hargaInt == null) {
-                        localError = "Nama, jenis, dan harga (angka) wajib diisi"
-                        return@Button
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Black.copy(alpha = 0.35f),
+                        titleContentColor = Color.White
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Kembali",
+                                tint = Color.White
+                            )
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = if (isEdit) "Edit Data Ternak" else "Tambah Data Ternak",
+                            style = MaterialTheme.typography.titleLarge.copy(shadow = textShadow),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
                     }
-                    localError = null
-                    val req = HewanRequest(
-                        nama = nama.trim(),
-                        jenis = jenis.trim(),
-                        tanggalLahir = tanggalLahir.trim().ifEmpty { null },
-                        harga = hargaInt,
-                        status = status
-                    )
-                    if (isEdit) {
-                        viewModel.updateHewan(existingHewan!!.id, req, onBack)
-                    } else {
-                        viewModel.createHewan(req, onBack)
-                    }
-                },
-                enabled = !state.isLoading,
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                )
+            }
+        ) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Center
             ) {
-                Text(if (state.isLoading) "Menyimpan..." else "Simpan Data")
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                        .padding(22.dp)
+                ) {
+                    OutlinedTextField(
+                        value = nama,
+                        onValueChange = { nama = it },
+                        label = {
+                            Text(
+                                text = "Nama Hewan",
+                                style = LocalTextStyle.current.copy(shadow = textShadow),
+                                color = Color.White
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassTextFieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    OutlinedTextField(
+                        value = jenis,
+                        onValueChange = { jenis = it },
+                        label = {
+                            Text(
+                                text = "Jenis (misal: Sapi, Domba, Kambing)",
+                                style = LocalTextStyle.current.copy(shadow = textShadow),
+                                color = Color.White
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassTextFieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    OutlinedTextField(
+                        value = tanggalLahir,
+                        onValueChange = { tanggalLahir = it },
+                        label = {
+                            Text(
+                                text = "Tanggal Lahir (YYYY-MM-DD)",
+                                style = LocalTextStyle.current.copy(shadow = textShadow),
+                                color = Color.White
+                            )
+                        },
+                        placeholder = {
+                            Text(
+                                text = "Contoh: 2025-01-15",
+                                color = Color.White.copy(alpha = 0.65f)
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassTextFieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    OutlinedTextField(
+                        value = harga,
+                        onValueChange = { input -> harga = input.filter { it.isDigit() } },
+                        label = {
+                            Text(
+                                text = "Harga (Rp)",
+                                style = LocalTextStyle.current.copy(shadow = textShadow),
+                                color = Color.White
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassTextFieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "Status Ketersediaan",
+                        style = MaterialTheme.typography.labelLarge.copy(shadow = textShadow),
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        val statusOptions = listOf("tersedia", "terjual")
+                        statusOptions.forEach { option ->
+                            val isSelected = status.equals(option, ignoreCase = true)
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { status = option },
+                                label = {
+                                    Text(
+                                        text = option.uppercase(),
+                                        style = LocalTextStyle.current.copy(shadow = textShadow),
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = Color.Black.copy(alpha = 0.30f),
+                                    selectedContainerColor = if (option == "tersedia") Color(0xFF2E7D32) else barnRed
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSelected,
+                                    borderColor = Color.White.copy(alpha = 0.6f),
+                                    selectedBorderColor = Color.White
+                                )
+                            )
+                        }
+                    }
+
+                    if (state.errorMessage != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = state.errorMessage!!,
+                            color = Color(0xFFFFCDD2),
+                            style = MaterialTheme.typography.bodySmall.copy(shadow = textShadow),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Button(
+                        onClick = {
+                            val hargaInt = harga.toIntOrNull() ?: 0
+                            val request = HewanRequest(
+                                nama = nama.trim(),
+                                jenis = jenis.trim(),
+                                tanggalLahir = tanggalLahir.trim(),
+                                harga = hargaInt,
+                                status = status
+                            )
+                            if (isEdit) {
+                                viewModel.updateHewan(hewan!!.id, request, onSuccess = onNavigateBack)
+                            } else {
+                                viewModel.createHewan(request, onSuccess = onNavigateBack)
+                            }
+                        },
+                        enabled = !state.isLoading &&
+                                nama.isNotBlank() &&
+                                jenis.isNotBlank() &&
+                                tanggalLahir.isNotBlank() &&
+                                harga.isNotBlank(),
+                        shape = RoundedCornerShape(50.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = barnRed,
+                            contentColor = Color.White,
+                            disabledContainerColor = barnRed.copy(alpha = 0.55f),
+                            disabledContentColor = Color.White.copy(alpha = 0.75f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                    ) {
+                        if (state.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = if (isEdit) "Perbarui Data" else "Simpan Data",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                style = LocalTextStyle.current.copy(shadow = textShadow)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
