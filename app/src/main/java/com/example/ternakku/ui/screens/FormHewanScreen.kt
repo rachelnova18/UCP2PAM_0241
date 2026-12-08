@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -28,6 +29,10 @@ import com.example.ternakku.R
 import com.example.ternakku.data.model.Hewan
 import com.example.ternakku.data.model.HewanRequest
 import com.example.ternakku.viewmodel.HewanViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,6 +50,10 @@ fun FormHewanScreen(
     var harga by remember { mutableStateOf(hewan?.harga?.toString() ?: "") }
     var status by remember { mutableStateOf(hewan?.status ?: "tersedia") }
 
+    // State untuk DatePicker
+    var showDatePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState()
+
     val barnRed = Color(0xFFB71C1C)
     val textShadow = Shadow(
         color = Color.Black.copy(alpha = 0.75f),
@@ -61,6 +70,35 @@ fun FormHewanScreen(
         focusedContainerColor = Color.Black.copy(alpha = 0.30f),
         unfocusedContainerColor = Color.Black.copy(alpha = 0.25f)
     )
+
+    // Dialog Pemilih Tanggal
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply {
+                                timeZone = TimeZone.getTimeZone("UTC")
+                            }
+                            tanggalLahir = formatter.format(Date(millis))
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("Pilih", color = barnRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Batal")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -168,21 +206,32 @@ fun FormHewanScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    // Input Tanggal Lahir dengan DatePicker
                     OutlinedTextField(
                         value = tanggalLahir,
-                        onValueChange = { tanggalLahir = it },
+                        onValueChange = {},
+                        readOnly = true,
                         label = {
                             Text(
-                                text = "Tanggal Lahir (YYYY-MM-DD)",
+                                text = "Tanggal Lahir",
                                 style = LocalTextStyle.current.copy(shadow = textShadow),
                                 color = Color.White
                             )
                         },
                         placeholder = {
                             Text(
-                                text = "Contoh: 2025-01-15",
+                                text = "Pilih tanggal lahir",
                                 color = Color.White.copy(alpha = 0.65f)
                             )
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { showDatePicker = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.DateRange,
+                                    contentDescription = "Pilih Tanggal",
+                                    tint = Color.White
+                                )
+                            }
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
