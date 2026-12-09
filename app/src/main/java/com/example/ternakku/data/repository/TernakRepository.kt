@@ -5,10 +5,12 @@ import com.example.ternakku.data.model.*
 import com.example.ternakku.data.remote.ApiService
 import org.json.JSONObject
 
+// Jembatan tunggal antara ViewModel dengan ApiService (backend) dan TokenManager (lokal)
 class TernakRepository(
     private val api: ApiService,
     private val tokenManager: TokenManager
 ) {
+    // Mengambil pesan "message" dari JSON error backend agar mudah dibaca pengguna
     private fun parseError(errorBody: String?): String {
         return try {
             val json = JSONObject(errorBody ?: "{}")
@@ -18,6 +20,7 @@ class TernakRepository(
         }
     }
 
+    // Mendaftarkan akun baru ke backend dan mengembalikan pesan hasil dalam bentuk Result
     suspend fun register(username: String, email: String, password: String): Result<String> {
         return try {
             val response = api.register(RegisterRequest(username, email, password))
@@ -31,6 +34,7 @@ class TernakRepository(
         }
     }
 
+    // Memproses login; jika berhasil dan ada token, otomatis menyimpan sesi ke TokenManager
     suspend fun login(email: String, password: String): Result<LoginResponse> {
         return try {
             val response = api.login(LoginRequest(email, password))
@@ -48,6 +52,7 @@ class TernakRepository(
         }
     }
 
+    // Mengambil seluruh daftar hewan ternak dari backend (default list kosong jika null)
     suspend fun getAllHewan(): Result<List<Hewan>> {
         return try {
             val response = api.getAllHewan()
@@ -61,6 +66,7 @@ class TernakRepository(
         }
     }
 
+    // Mengirim data hewan baru ke backend (POST)
     suspend fun createHewan(request: HewanRequest): Result<String> {
         return try {
             val response = api.createHewan(request)
@@ -74,6 +80,7 @@ class TernakRepository(
         }
     }
 
+    // Memperbarui data hewan berdasarkan ID di backend (PUT)
     suspend fun updateHewan(id: Int, request: HewanRequest): Result<String> {
         return try {
             val response = api.updateHewan(id, request)
@@ -87,6 +94,7 @@ class TernakRepository(
         }
     }
 
+    // Menghapus data hewan berdasarkan ID di backend (DELETE)
     suspend fun deleteHewan(id: Int): Result<String> {
         return try {
             val response = api.deleteHewan(id)
@@ -100,6 +108,7 @@ class TernakRepository(
         }
     }
 
+    // Fungsi pengelola sesi lokal (diteruskan ke TokenManager)
     fun logout() = tokenManager.clearSession()
     fun isLoggedIn(): Boolean = !tokenManager.getToken().isNullOrEmpty()
     fun getUsername(): String = tokenManager.getUsername()
